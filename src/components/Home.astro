@@ -78,8 +78,8 @@ const cvHref = `mailto:${SITE.email}?subject=${encodeURIComponent(home.cv)}`;
     {featured && (
       <section class="sec featured" aria-labelledby="h-featured" lang={featured.english ? "en" : undefined}>
         <p class="sec-n" aria-hidden="true">{no()}</p>
-        <p class="label">{t(locale, "piece.label")} {num(featured.piece)} · {t(locale, "piece.asOf")} {featured.piece.as_of}</p>
-        <h2 id="h-featured" class="featured-title">{featured.piece.title}</h2>
+        <p class="label featured-label"><span class="featured-label-no">{t(locale, "piece.label")} {num(featured.piece)}</span> · {t(locale, "piece.asOf")} {featured.piece.as_of}</p>
+        <h2 id="h-featured" class="featured-title"><a href={featured.href} hreflang={featured.english ? "en" : undefined}>{featured.piece.title}</a></h2>
         <p class="lead featured-tagline">{featured.piece.tagline}</p>
         <Chips chips={featured.piece.chips} locale={locale} footnote={featured.piece.chips_note} />
         <figure class="home-fig">
@@ -164,7 +164,13 @@ const cvHref = `mailto:${SITE.email}?subject=${encodeURIComponent(home.cv)}`;
   .jump { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); align-items: center; max-width: none; }
 
   /* The featured piece. */
+  /* The label over the title: a step larger than other labels, the project number in ink. */
+  .featured-label { font-size: var(--step--1); }
+  .featured-label-no { color: var(--color-text); }
   .featured-title { font-size: clamp(var(--step-3), 6vw, var(--step-4)); line-height: 1; }
+  /* The title leads to the piece, like the figure and the link under it. */
+  .featured-title a { text-decoration-color: transparent; text-decoration-thickness: 3px; text-underline-offset: 0.12em; }
+  .featured-title a:hover, .featured-title a:focus-visible { text-decoration-color: var(--color-accent); }
   .featured-tagline { max-width: 34ch; }
   .home-fig { margin: var(--space-2) 0 0; display: grid; gap: var(--space-3); }
   .home-fig-link { display: block; text-decoration: none; }
