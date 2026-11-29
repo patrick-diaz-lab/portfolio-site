@@ -143,7 +143,10 @@ try {
       const targets = await page.locator("a[href]:visible").count();
       for (let i = 0; i < Math.min(targets, 60); i++) {
         const a = page.locator("a[href]:visible").nth(i);
-        await a.hover().catch(() => {});
+        // A link that can't be pointed at (the skip link sits off screen until it has focus;
+        // a map part can lie under a wire) can't start a hover animation either, so the wait
+        // for it is short: the default of 30 s per such link ran the CI job into its limit.
+        await a.hover({ timeout: 2000 }).catch(() => {});
         worst = Math.max(worst, await running());
         await a.focus().catch(() => {});
         worst = Math.max(worst, await running());
