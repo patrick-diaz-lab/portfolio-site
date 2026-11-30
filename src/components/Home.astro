@@ -14,7 +14,7 @@ import { parse } from "yaml";
 import Base from "../layouts/Base.astro";
 import Chips from "./Chips.astro";
 import { homeSchema } from "../content/schemas.ts";
-import { localePath, t, type Locale } from "../i18n/ui.ts";
+import { lineName, localePath, t, type Locale } from "../i18n/ui.ts";
 import { chipValue } from "../lib/chips.ts";
 import { plainDrawing } from "../lib/map-svg.ts";
 import { loadPieces, partPath, type Piece } from "../lib/pieces.ts";
@@ -36,6 +36,16 @@ const pieces = loadPieces("en").map((en) => {
 });
 const featured = pieces.find((p) => p.piece.id === home.featured.piece);
 const num = (p: Piece) => String(p.order).padStart(2, "0");
+// The featured piece's parts by line, in the order the lines first appear (as in the list on
+// the piece's page): on a phone they stand in for the drawing, whose lettering would be too
+// small to read there.
+const lines: { name: string; parts: string[] }[] = [];
+for (const p of featured?.piece.parts ?? []) {
+  const name = lineName(locale, p.line ?? "parts");
+  let g = lines.find((x) => x.name === name);
+  if (!g) lines.push((g = { name, parts: [] }));
+  g.parts.push(p.label);
+}
 
 // Work links name English part pages (the same list in both languages, `pnpm check`); a German
 // homepage links the German version where one exists (Patrick, 2026-11-15).
@@ -85,7 +95,19 @@ const cvHref = `mailto:${SITE.email}?subject=${encodeURIComponent(home.cv)}`;
         <figure class="home-fig">
           <a class="home-fig-link" href={featured.href} hreflang={featured.english ? "en" : undefined}>
             <span class="vh">{home.featured.cta}</span>
-            <div class="plate"><Fragment set:html={plainDrawing(featured.piece.svg, featured.piece.parts, featured.piece.svgText)} /></div>
+            <div class="plate">
+              <div class="home-fig-wide"><Fragment set:html={plainDrawing(featured.piece.svg, featured.piece.parts, featured.piece.svgText)} /></div>
+              <!-- Phones: the same parts as named boxes along a wire, by line. Like the drawing,
+                   it is a picture inside the link, so it is hidden from screen readers. -->
+              <ul class="home-fig-narrow" aria-hidden="true">
+                {lines.map((g) => (
+                  <li class="home-fig-line">
+                    <span class="home-fig-line-name">{g.name}</span>
+                    <ul>{g.parts.map((label) => <li>{label}</li>)}</ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </a>
           <figcaption><span class="label">{t(locale, "home.figure")} 1</span> {featured.piece.title}: {featured.piece.parts.length} {t(locale, "home.parts")}. <a class="more" href={featured.href} hreflang={featured.english ? "en" : undefined}>{home.featured.cta} →</a></figcaption>
         </figure>
@@ -178,11 +200,20 @@ const cvHref = `mailto:${SITE.email}?subject=${encodeURIComponent(home.cv)}`;
   .home-fig :global(.schematic) { display: block; width: 100%; height: auto; }
   .home-fig figcaption { font-size: var(--step--1); line-height: 1.5; color: var(--color-text-secondary); }
   .home-fig figcaption .label { color: var(--color-text); margin-right: var(--space-2); }
-  /* On a phone the lettering would be too small to read: the figure shows the drawing alone. */
+  /* On a phone the drawing's lettering would be too small to read: the figure shows the parts
+     as named boxes along a wire instead, two lines side by side. */
+  .home-fig-narrow { display: none; list-style: none; margin: 0; padding: 0; columns: 2; column-gap: var(--space-4); }
+  .home-fig-line { break-inside: avoid; display: grid; gap: var(--space-2); padding-bottom: var(--space-4); }
+  .home-fig-line-name { font: 400 0.6875rem / 1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-secondary); }
+  .home-fig-line ul { list-style: none; margin: 0; padding: 0 0 0 var(--space-3); border-left: var(--line-module) solid var(--color-text); display: grid; gap: var(--space-2); }
+  .home-fig-line ul li { position: relative; border: var(--line-module) solid var(--color-text); background: var(--color-bg); color: var(--color-text); padding: var(--space-2) 6px; font: 400 0.6875rem / 1.35 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .home-fig-line ul li::before { content: ""; position: absolute; left: calc(-1 * var(--space-3) - var(--line-module)); top: 50%; width: var(--space-3); border-top: var(--line-module) solid var(--color-text); }
   @media (max-width: 55.99rem) {
-    .home-fig :global(.schematic text) { display: none; }
-    .home-fig :global(.schematic :is(.box, .wire, .wire-static, .frame path, .frame rect, .dim, .terminal circle)) { vector-effect: non-scaling-stroke; stroke-width: 1px; }
+    .home-fig-wide { display: none; }
+    .home-fig-narrow { display: block; }
   }
+  /* A tablet has room for the four lines side by side. */
+  @media (min-width: 40rem) and (max-width: 55.99rem) { .home-fig-narrow { columns: 4; } }
 
   /* Rows: the pieces, the work lines. */
   .rows, .contact-links { list-style: none; margin: 0; padding: 0; }
