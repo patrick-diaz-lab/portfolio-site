@@ -37,7 +37,7 @@ The flags alone weren't enough: the pinned version loaded things they should hav
 
 ### 5. Fall back, or switch off and say so
 
-A plain failure (off, cap, busy, timeout, unusable output) falls back to `smart` in the same run. A usage limit adds a cool-down. An authentication problem, a refusal, an unexpected load or any unknown error switches the worker off until restart, the reply says so in one sentence, and the switch-off is its own step in the run record.
+A plain failure (off, cap, busy, timeout, unusable output) falls back to `smart` in the same run. A usage limit adds a cool-down. An authentication problem, a refusal, an unexpected load or any unknown error switches the worker off, the reply says so in one sentence, and the switch-off is its own step in the run record. The switch-off is read back from that record, so a restart doesn't undo it: only the owner's confirmed release command does.
 
 ## Numbers
 
